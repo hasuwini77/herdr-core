@@ -132,6 +132,11 @@ impl AsyncListener {
     }
 }
 
+/// The core's socket path no longer names anything (something was mounted over its folder).
+pub fn endpoint_gone(path: &Path) -> bool {
+    matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == io::ErrorKind::NotFound)
+}
+
 pub fn remove_endpoint(path: &Path) {
     let _ = std::fs::remove_file(path);
 }

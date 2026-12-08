@@ -383,6 +383,11 @@ impl AsyncListener {
     }
 }
 
+/// A pipe name cannot be hidden by a mount.
+pub fn endpoint_gone(_: &Path) -> bool {
+    false
+}
+
 /// Pipe names vanish with their last handle.
 pub fn remove_endpoint(_: &Path) {}
 

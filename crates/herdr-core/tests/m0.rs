@@ -43,6 +43,16 @@ fn invalid_utf8_arguments_are_usage_errors_not_panics() {
 }
 
 #[test]
+fn a_core_whose_socket_path_vanished_listens_again() {
+    let s = Session::new();
+    let pid = s.json(&["server", "status"])["pid"].as_i64().unwrap();
+    // What a tmpfs mounted over the runtime folder looks like from outside.
+    std::fs::remove_dir_all(s.socket().parent().unwrap()).unwrap();
+    wait_until("socket bound again", || s.connect_ok());
+    assert_eq!(s.json(&["server", "status"])["pid"].as_i64().unwrap(), pid);
+}
+
+#[test]
 fn autostarts_and_keeps_its_identity_across_restarts() {
     let s = Session::new();
     let first = s.json(&["server", "status"]);

@@ -109,8 +109,19 @@ pub fn serve() -> io::Result<()> {
         tokio::spawn(core.clone().expire_image_answers());
         let term = platform::termination();
         tokio::pin!(term);
+        let mut socket_check = tokio::time::interval(std::time::Duration::from_secs(1));
         loop {
             tokio::select! {
+                // A path that names nothing hides this core from every client: listen again.
+                _ = socket_check.tick() => {
+                    if platform::endpoint_gone(&socket) {
+                        // A fresh folder has none of core's own: remake them, and retry next tick on failure.
+                        let bound = core.paths.create_dirs().and_then(|()| AsyncListener::bind(&socket));
+                        if let Ok(bound) = bound {
+                            listener = AsyncListener::serve(bound)?;
+                        }
+                    }
+                }
                 accepted = listener.accept() => {
                     let (read, write) = accepted?;
                     tokio::spawn(connection(core.clone(), read, write));
